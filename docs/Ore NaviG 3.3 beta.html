@@ -1,9 +1,317 @@
-<html>
+<!DOCTYPE html>
+<html lang="it">
 <head>
-    <title>Ore NaviG 3.3 Beta</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ore NaviG 4.0</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0056b3">
+
+    <link rel="icon" type="image/png" sizes="192x192" href="https://img.icons8.com/color/192/anchor.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://img.icons8.com/color/180/anchor.png">
+
+    <style>
+        :root { --primary: #0056b3; --accent: #d93025; --bg: #f0f0f5; }
+        body { font-family: -apple-system, sans-serif; margin: 0; padding: 2px; background: var(--bg); color: #222; font-size: 11px; }
+        
+        .nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; background: white; padding: 6px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .nav button { background: var(--primary); color: white; border: none; padding: 5px 12px; border-radius: 6px; font-size: 16px; }
+        .nav h2 { margin: 0; font-size: 14px; }
+
+        .container { background: white; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); width: 100%; }
+        
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th { background: var(--primary); color: white; padding: 5px 0; font-size: 9px; }
+        td { border-bottom: 1px solid #eee; padding: 3px 0; text-align: center; vertical-align: middle; }
+        
+        /* Nuove proporzioni: Ore, Rit. e B.Ore ora hanno la stessa larghezza per non tagliare i numeri */
+        .col-gg { width: 10%; }
+        .col-ora { width: 16.5%; }
+        .col-rit { width: 16.5%; }
+        .col-dia { width: 12%; }
+        .col-tkt { width: 9%; }
+        .col-bo  { width: 16.5%; }
+        .col-not { width: 19.5%; }
+
+        .festivo { color: var(--accent) !important; font-weight: bold; background-color: #fff0f0; }
+        .riga-settimana { background-color: #eef4ff; font-weight: bold; font-size: 10px; }
+
+        input[type="time"]::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
+        input[type="time"]::-webkit-clear-button { display: none; }
+
+        input, select, textarea { 
+            width: 98%; box-sizing: border-box; 
+            padding: 0 !important; /* Tolto tutto il padding per massimizzare lo spazio */
+            border: 1px solid #ccc; border-radius: 4px; 
+            font-size: 11px; text-align: center; background: white; 
+            height: 26px; margin: 0 auto; display: block; -webkit-appearance: none;
+            letter-spacing: -0.5px;
+        }
+
+        .tkt-btn { 
+            width: 24px; height: 24px; border: 1.5px solid #bbb; border-radius: 4px; 
+            margin: 0 auto; padding: 0; background: white; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 13px; -webkit-tap-highlight-color: transparent;
+        }
+        .tkt-1 { background: #28a745 !important; border-color: #1e7e34 !important; color: white !important; }
+        .tkt-2 { background: #dc3545 !important; border-color: #a71d2a !important; color: white !important; }
+
+        .card { background: white; padding: 8px; border-radius: 8px; margin-top: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .res-main { display: flex; justify-content: space-around; font-weight: bold; font-size: 13px; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 8px; }
+        
+        .extra-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; font-size: 11px; }
+        .extra-item { display: flex; justify-content: space-between; padding: 4px 6px; background: #f9f9f9; border-radius: 4px; border-left: 3px solid var(--primary); }
+    </style>
 </head>
 <body>
-    <h1>Welcome to Ore NaviG 3.3 Beta</h1>
-    <p>This is the HTML file for the Ore NaviG project.</p>
+
+    <div class="nav">
+        <button onclick="cambiaMese(-1)">&#10094;</button>
+        <h2 id="mese-titolo">...</h2>
+        <button onclick="cambiaMese(1)">&#10095;</button>
+    </div>
+
+    <div class="card" style="margin-top: 0; margin-bottom: 5px;">
+        <textarea id="note-mese" placeholder="Note del mese..." 
+        style="width: 100%; height: 45px; border: 1px solid #ccc; border-radius: 6px; padding: 5px !important; font-family: inherit; font-size: 11px; box-sizing: border-box; resize: none; text-align: left;" 
+        oninput="salva()"></textarea>
+    </div>
+
+    <div class="container">
+        <table>
+            <thead>
+                <tr>
+                    <th class="col-gg">Gg</th>
+                    <th class="col-ora">Ore</th>
+                    <th class="col-rit">Rit.</th>
+                    <th class="col-dia">Dia.</th>
+                    <th class="col-tkt">Tk</th>
+                    <th class="col-bo">B.Ore</th>
+                    <th class="col-not">Note</th>
+                </tr>
+            </thead>
+            <tbody id="tabella-body"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <div class="res-main">
+            <div>Str: <span id="tot-str-mese" style="color:#1e7e34">00:00</span></div>
+            <div>Banca Ore: <span id="tot-bo-mese" style="color:#0056b3">00:00</span></div>
+        </div>
+        <div class="extra-grid">
+            <div class="extra-item"><span>Ticket:</span> <strong id="res-tkt">0</strong></div>
+            <div class="extra-item"><span>Ind. Dom:</span> <strong id="res-dom">0</strong></div>
+            <div class="extra-item"><span>Ind. Festivi:</span> <strong id="res-festivi">0</strong></div>
+            <div class="extra-item"><span>Diarie 50:</span> <strong id="res-d50">0</strong></div>
+            <div class="extra-item"><span>Diarie 40:</span> <strong id="res-d40">0</strong></div>
+            <div class="extra-item"><span>Diarie 24:</span> <strong id="res-d24">0</strong></div>
+            <div class="extra-item"><span>Diarie 9:</span> <strong id="res-d9">0</strong></div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 25px 0;">
+        <button style="border:none; padding:12px; border-radius:8px; font-weight:bold; color:white; background:#dc3545" onclick="window.print()">STAMPA</button>
+        <button style="border:none; padding:12px; border-radius:8px; font-weight:bold; color:white; background:#28a745" onclick="esporta()">ESPORTA</button>
+    </div>
+
+    <script>
+        let currAnno = parseInt(localStorage.getItem('last_anno')) || 2026;
+        let currMese = parseInt(localStorage.getItem('last_mese')) || 2; 
+
+        const mesi = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+        const giorni = ["Do", "Lu", "Ma", "Me", "Gi", "Ve", "Sa"];
+
+        const t2m = t => { if(!t) return 0; const p = t.split(':'); return (parseInt(p[0]) * 60) + parseInt(p[1]); };
+        const m2t = m => { const h = Math.floor(Math.abs(m)/60); const min = Math.abs(m)%60; return `${m < 0 ? '-' : ''}${h.toString().padStart(2,'0')}:${min.toString().padStart(2,'0')}`; };
+
+        function calcolaPasquetta(anno) {
+            const a = anno % 19, b = Math.floor(anno / 100), c = anno % 100;
+            const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const mese = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+            const giorno = ((h + l - 7 * m + 114) % 31) + 1;
+            
+            let pasqua = new Date(anno, mese, giorno);
+            pasqua.setDate(pasqua.getDate() + 1); 
+            return `${pasqua.getDate()}-${pasqua.getMonth()}`;
+        }
+
+        function isFestivo(giorno, mese, anno) {
+            const festeFisse = ['1-0', '6-0', '25-3', '1-4', '2-5', '15-7', '1-10', '8-11', '25-11', '26-11'];
+            const check = `${giorno}-${mese}`;
+            return festeFisse.includes(check) || check === calcolaPasquetta(anno);
+        }
+
+        function cambiaMese(v) {
+            currMese += v;
+            if(currMese > 11) { currMese = 0; currAnno++; }
+            if(currMese < 0) { currMese = 11; currAnno--; }
+            localStorage.setItem('last_anno', currAnno);
+            localStorage.setItem('last_mese', currMese);
+            render();
+        }
+
+        function toggleTkt(id) {
+            const el = document.getElementById(id);
+            let v = (parseInt(el.dataset.val || "0") + 1) % 3;
+            el.dataset.val = v;
+            applicaTktStyle(el, v);
+            calcola();
+        }
+
+        function applicaTktStyle(el, v) {
+            el.className = "tkt-btn";
+            v = parseInt(v);
+            if(v === 1) { el.classList.add("tkt-1"); el.innerText = "✓"; }
+            else if(v === 2) { el.classList.add("tkt-2"); el.innerText = "2"; }
+            else { el.innerText = ""; }
+        }
+
+        function render() {
+            document.getElementById('mese-titolo').innerText = `${mesi[currMese]} ${currAnno}`;
+            const body = document.getElementById('tabella-body');
+            body.innerHTML = '';
+            const ultimoGG = new Date(currAnno, currMese + 1, 0).getDate();
+            let numSett = 1;
+
+            for(let i = 1; i <= ultimoGG; i++) {
+                const d = new Date(currAnno, currMese, i);
+                const gS = d.getDay();
+                const festivo = isFestivo(i, currMese, currAnno);
+                const idB = `${currAnno}-${currMese}-${i}`;
+                const tr = document.createElement('tr');
+                
+                if(gS === 0 || festivo) tr.className = 'festivo';
+
+                tr.innerHTML = `
+                    <td>${giorni[gS]} ${i}</td>
+                    <td><input type="time" id="o_${idB}" data-sett="${numSett}" onblur="calcola()" onchange="calcola()"></td>
+                    <td><input type="time" id="r_${idB}" data-sett="${numSett}" onblur="calcola()" onchange="calcola()"></td>
+                    <td>
+                        <select id="d_${idB}" onchange="calcola()">
+                            <option value=""></option>
+                            <option value="9">9</option>
+                            <option value="24">24</option>
+                            <option value="40">40</option>
+                            <option value="50">50</option>
+                            <option value="40+24">40+24</option>
+                            <option value="40+50">40+50</option>
+                        </select>
+                    </td>
+                    <td><button class="tkt-btn" id="k_${idB}" data-val="0" onclick="toggleTkt(this.id)"></button></td>
+                    <td><input type="time" id="bo_${idB}" onblur="calcola()" onchange="calcola()"></td>
+                    <td><input type="text" id="n_${idB}" oninput="salva()"></td>
+                `;
+                body.appendChild(tr);
+
+                if(gS === 0 || i === ultimoGG) {
+                    const trS = document.createElement('tr');
+                    trS.className = 'riga-settimana';
+                    trS.dataset.valida = (gS === 0) ? "1" : "0";
+                    trS.innerHTML = `<td colspan="3" style="text-align:left; padding-left:5px;">Sett: <span id="sum-ore-${numSett}">00:00</span></td><td colspan="4" id="sum-str-${numSett}" style="text-align:right; padding-right:5px;">...</td>`;
+                    body.appendChild(trS);
+                    numSett++;
+                }
+            }
+            carica();
+        }
+
+        function calcola() {
+            salva();
+            let strM = 0, boM = 0, tkM = 0, domM = 0, festiviM = 0;
+            let diarie = {"9":0, "24":0, "40":0, "50":0};
+            
+            document.querySelectorAll('.riga-settimana').forEach((r, idx) => {
+                let s = idx + 1, mS = 0;
+                if (s === 1) {
+                    let firstDay = new Date(currAnno, currMese, 1);
+                    let daysToLookBack = (firstDay.getDay() === 0) ? 6 : firstDay.getDay() - 1;
+                    if (daysToLookBack > 0) {
+                        let pM = currMese - 1, pY = currAnno; if (pM < 0) { pM = 11; pY--; }
+                        let pData = JSON.parse(localStorage.getItem(`ore_v3_${pY}_${pM}`) || '{}');
+                        for (let dB = 1; dB <= daysToLookBack; dB++) {
+                            let dT = new Date(currAnno, currMese, 1 - dB);
+                            let idT = `${pY}-${pM}-${dT.getDate()}`;
+                            mS += t2m(pData[`o_${idT}`]) + t2m(pData[`r_${idT}`]);
+                        }
+                    }
+                }
+                document.querySelectorAll(`input[data-sett="${s}"]`).forEach(i => { if(i.id.startsWith("o_") || i.id.startsWith("r_")) mS += t2m(i.value); });
+                const strS = Math.max(0, mS - (39 * 60));
+                document.getElementById(`sum-ore-${s}`).innerText = m2t(mS);
+                if(r.dataset.valida === "1") { document.getElementById(`sum-str-${s}`).innerText = "Str: " + m2t(strS); strM += strS; }
+                else { document.getElementById(`sum-str-${s}`).innerText = "in corso..."; }
+            });
+
+            const ultimoGG = new Date(currAnno, currMese + 1, 0).getDate();
+            for(let i = 1; i <= ultimoGG; i++) {
+                const idB = `${currAnno}-${currMese}-${i}`;
+                const hasOre = document.getElementById(`o_${idB}`)?.value || document.getElementById(`r_${idB}`)?.value;
+                
+                if(new Date(currAnno, currMese, i).getDay() === 0 && hasOre) domM++;
+                if(isFestivo(i, currMese, currAnno) && hasOre) festiviM++;
+
+                let dVal = document.getElementById(`d_${idB}`)?.value; 
+                if(dVal) {
+                    dVal.split('+').forEach(val => {
+                        if(diarie[val] !== undefined) diarie[val]++;
+                    });
+                }
+
+                tkM += parseInt(document.getElementById(`k_${idB}`)?.dataset.val || "0");
+                boM += t2m(document.getElementById(`bo_${idB}`)?.value);
+            }
+            document.getElementById('tot-str-mese').innerText = m2t(strM);
+            document.getElementById('tot-bo-mese').innerText = m2t(boM);
+            document.getElementById('res-tkt').innerText = tkM;
+            document.getElementById('res-dom').innerText = domM;
+            document.getElementById('res-festivi').innerText = festiviM;
+            for(let key in diarie) { document.getElementById(`res-d${key}`).innerText = diarie[key]; }
+        }
+
+        function salva() {
+            try {
+                const data = {};
+                document.querySelectorAll('input, select, textarea').forEach(el => { if(el.id) data[el.id] = el.value; });
+                document.querySelectorAll('.tkt-btn').forEach(el => { if(el.id) data[el.id] = el.dataset.val || "0"; });
+                localStorage.setItem(`ore_v3_${currAnno}_${currMese}`, JSON.stringify(data));
+            } catch(e) { console.error("Errore salvataggio:", e); }
+        }
+
+        function carica() {
+            try {
+                const data = JSON.parse(localStorage.getItem(`ore_v3_${currAnno}_${currMese}`) || '{}');
+                for(let id in data) {
+                    const el = document.getElementById(id);
+                    if(!el) continue;
+                    if(el.classList.contains('tkt-btn')) { 
+                        const val = parseInt(data[id] || "0");
+                        el.dataset.val = val; 
+                        applicaTktStyle(el, val); 
+                    } else { el.value = data[id]; }
+                }
+                calcola();
+            } catch(e) { console.error("Errore caricamento:", e); }
+        }
+
+        function esporta() {
+            let txt = `REPORT ${mesi[currMese]} ${currAnno}\nSTR: ${document.getElementById('tot-str-mese').innerText}`;
+            const blob = new Blob([txt], {type: 'text/plain'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Ore.txt`; a.click();
+        }
+
+        document.addEventListener("visibilitychange", function() {
+            if (document.visibilityState === 'hidden') salva();
+        });
+        window.addEventListener("pagehide", salva);
+
+        window.onload = render;
+    </script>
 </body>
-</html>
